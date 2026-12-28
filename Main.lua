@@ -199,6 +199,15 @@ Lightning.BackgroundTransparency = 1
 Lightning.Size = UDim2.new(0, 85, 0, 85)
 Lightning.Position = UDim2.new(0.5, -42, 0, 45)
 Lightning.Image = "rbxassetid://PUT_IMAGE_ID_HERE"
+Lightning.ScaleType = Enum.ScaleType.Fit 
+
+local Lightning = Instance.new("ImageLabel")
+Lightning.Name = "RedLightning"
+Lightning.Parent = Main
+Lightning.BackgroundTransparency = 1
+Lightning.Size = UDim2.new(0, 75, 0, 75)
+Lightning.Position = UDim2.new(1, -85, 0, 5)
+Lightning.Image = "rbxassetid://105190996893676"
 Lightning.ScaleType = Enum.ScaleType.Fit
 
 
