@@ -147,6 +147,51 @@ CreateButton("CLOSE MENU", 315, function()
     Gui:Destroy()
 end)
 
-print("SMT 606 V7 Loaded Successfully!")
+print("SMT 606 V7 Loaded Successfully!"). 
+-- SMT 606 AUTO DUELS V2
+-- UI controls only
+
+local AutoQueue = false
+local AutoReady = false
+
+local function CreateDuelButton(name, y, callback)
+    local button = Instance.new("TextButton")
+    button.Size = UDim2.new(0.86, 0, 0, 42)
+    button.Position = UDim2.new(0.07, 0, 0, y)
+    button.BackgroundColor3 = Color3.fromRGB(110, 0, 0)
+    button.TextColor3 = Color3.new(1, 1, 1)
+    button.Text = name
+    button.Font = Enum.Font.GothamBold
+    button.TextSize = 14
+    button.Parent = Main
+
+    Instance.new("UICorner", button).CornerRadius =
+        UDim.new(0, 8)
+
+    button.MouseButton1Click:Connect(callback)
+    return button
+end
+
+local QueueButton
+local ReadyButton
+
+QueueButton = CreateDuelButton(
+    "AUTO QUEUE: OFF", 65, function()
+        AutoQueue = not AutoQueue
+        QueueButton.Text = "AUTO QUEUE: " ..
+            (AutoQueue and "ON" or "OFF")
+    end
+)
+
+ReadyButton = CreateDuelButton(
+    "AUTO READY: OFF", 115, function()
+        AutoReady = not AutoReady
+        ReadyButton.Text = "AUTO READY: " ..
+            (AutoReady and "ON" or "OFF")
+    end
+)
+
+print("SMT 606 AUTO DUELS V2 Loaded")
+
 
 
