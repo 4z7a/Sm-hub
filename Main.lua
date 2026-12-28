@@ -1,214 +1,131 @@
 
---[[
-    SMT 606 V7
-    UI EDITION
-    Created by Dotbhai
-]]
-
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
 
-local Player = Players.LocalPlayer
+local player = Players.LocalPlayer
+local flying = false
+local speed = 50
+local vertical = 0
+local velocity, gyro
+local gui = Instance.new("ScreenGui")
+gui.Name = "SimpleFly"
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
 
-local Gui = Instance.new("ScreenGui")
-Gui.Name = "SMT606_V7"
-Gui.ResetOnSpawn = false
-Gui.Parent = Player:WaitForChild("PlayerGui")
-
-local Main = Instance.new("Frame")
-Main.Size = UDim2.fromOffset(310, 360)
-Main.Position = UDim2.new(0.5, -155, 0.5, -180)
-Main.BackgroundColor3 = Color3.fromRGB(18, 8, 8)
-Main.BorderSizePixel = 0
-Main.Active = true
-Main.Parent = Gui
-
-Instance.new("UICorner", Main).CornerRadius = UDim.new(0, 12)
-
-local Border = Instance.new("UIStroke", Main)
-Border.Color = Color3.fromRGB(255, 0, 0)
-Border.Thickness = 2
-
--- TITLE
-local Title = Instance.new("TextLabel")
-Title.Size = UDim2.new(1, 0, 0, 50)
-Title.BackgroundColor3 = Color3.fromRGB(130, 0, 0)
-Title.Text = "⚡ SMT 606 V7 ⚡"
-Title.TextColor3 = Color3.new(1, 1, 1)
-Title.Font = Enum.Font.GothamBold
-Title.TextSize = 21
-Title.Parent = Main
-
-Instance.new("UICorner", Title)
-
--- DRAG
-local dragging = false
-local locked = false
-local dragStart
-local startPos
-
-Title.InputBegan:Connect(function(input)
-    if locked then return end
-
-    if input.UserInputType == Enum.UserInputType.MouseButton1
-    or input.UserInputType == Enum.UserInputType.Touch then
-        dragging = true
-        dragStart = input.Position
-        startPos = Main.Position
-    end
-end)
-
-UIS.InputChanged:Connect(function(input)
-    if dragging and not locked then
-        if input.UserInputType == Enum.UserInputType.MouseMovement
-        or input.UserInputType == Enum.UserInputType.Touch then
-
-            local delta = input.Position - dragStart
-
-            Main.Position = UDim2.new(
-                startPos.X.Scale,
-                startPos.X.Offset + delta.X,
-                startPos.Y.Scale,
-                startPos.Y.Offset + delta.Y
-            )
-        end
-    end
-end)
-
-UIS.InputEnded:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1
-    or input.UserInputType == Enum.UserInputType.Touch then
-        dragging = false
-    end
-end)
-
--- BUTTON CREATOR
-local function CreateButton(name, y, callback)
-    local Button = Instance.new("TextButton")
-    Button.Size = UDim2.new(0.86, 0, 0, 42)
-    Button.Position = UDim2.new(0.07, 0, 0, y)
-    Button.BackgroundColor3 = Color3.fromRGB(105, 0, 0)
-    Button.TextColor3 = Color3.new(1, 1, 1)
-    Button.Text = name
-    Button.Font = Enum.Font.GothamBold
-    Button.TextSize = 15
-    Button.Parent = Main
-
-    Instance.new("UICorner", Button).CornerRadius =
-        UDim.new(0, 8)
-
-    Button.MouseButton1Click:Connect(callback)
-
-    return Button
+local function makeButton(text, pos, size)
+    local b = Instance.new("TextButton")
+    b.Size = size
+    b.Position = pos
+    b.BackgroundColor3 = Color3.fromRGB(150, 20, 20)
+    b.TextColor3 = Color3.new(1,1,1)
+    b.Text = text
+    b.TextScaled = true
+    b.Parent = gui
+    return b
 end
 
--- FEATURES
-local states = {
-    Grab = false,
-    Duel = false,
-    Collect = false,
-    Rebirth = false
-}
+local fly = makeButton("FLY: OFF",
+    UDim2.new(1,-130,0.55,0), UDim2.new(0,115,0,42))
 
-local function Toggle(name, key)
-    states[key] = not states[key]
-    name.Text = key:upper() .. ": " ..
-        (states[key] and "ON" or "OFF")
+local up = makeButton("UP",
+    UDim2.new(1,-130,0.55,48), UDim2.new(0,55,0,40))
+
+local down = makeButton("DOWN",
+    UDim2.new(1,-70,0.55,48), UDim2.new(0,55,0,40))
+
+local box = Instance.new("TextBox")
+box.Size = UDim2.new(0,115,0,40)
+box.Position = UDim2.new(1,-130,0.55,94)
+box.BackgroundColor3 = Color3.fromRGB(35,35,35)
+box.TextColor3 = Color3.new(1,1,1)
+box.Text = "50"
+box.PlaceholderText = "SPEED"
+box.TextScaled = true
+box.Parent = gui
+
+local function stopFly()
+    flying = false
+    vertical = 0
+    fly.Text = "FLY: OFF"
+    if velocity then velocity:Destroy() velocity = nil end
+    if gyro then gyro:Destroy() gyro = nil end
+    local hum = player.Character and
+        player.Character:FindFirstChildOfClass("Humanoid")
+    if hum then hum.PlatformStand = false end
 end
 
-local GrabButton
-local DuelButton
-local CollectButton
-local RebirthButton
+local function startFly()
+    local char = player.Character
+    local root = char and char:FindFirstChild("HumanoidRootPart")
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    if not root or not hum then return end
 
-GrabButton = CreateButton("AUTO GRAB: OFF", 65, function()
-    Toggle(GrabButton, "Grab")
-end)
+    flying = true
+    fly.Text = "FLY: ON"
+    hum.PlatformStand = true
 
-DuelButton = CreateButton("AUTO DUEL: OFF", 115, function()
-    Toggle(DuelButton, "Duel")
-end)
+    velocity = Instance.new("BodyVelocity")
+    velocity.MaxForce = Vector3.new(1e6,1e6,1e6)
+    velocity.Parent = root
 
-CollectButton = CreateButton("AUTO COLLECT: OFF", 165, function()
-    Toggle(CollectButton, "Collect")
-end)
-
-RebirthButton = CreateButton("AUTO REBIRTH: OFF", 215, function()
-    Toggle(RebirthButton, "Rebirth")
-end)
-
-local LockButton = CreateButton("🔓 LOCK: OFF", 265, function()
-    locked = not locked
-    LockButton.Text = locked and
-        "🔒 LOCK: ON" or "🔓 LOCK: OFF"
-end)
-
-CreateButton("CLOSE MENU", 315, function()
-    Gui:Destroy()
-end)
-
-print("SMT 606 V7 Loaded Successfully!"). 
--- SMT 606 AUTO DUELS V2
--- UI controls only
-
-local AutoQueue = false
-local AutoReady = false
-
-local function CreateDuelButton(name, y, callback)
-    local button = Instance.new("TextButton")
-    button.Size = UDim2.new(0.86, 0, 0, 42)
-    button.Position = UDim2.new(0.07, 0, 0, y)
-    button.BackgroundColor3 = Color3.fromRGB(110, 0, 0)
-    button.TextColor3 = Color3.new(1, 1, 1)
-    button.Text = name
-    button.Font = Enum.Font.GothamBold
-    button.TextSize = 14
-    button.Parent = Main
-
-    Instance.new("UICorner", button).CornerRadius =
-        UDim.new(0, 8)
-
-    button.MouseButton1Click:Connect(callback)
-    return button
+    gyro = Instance.new("BodyGyro")
+    gyro.MaxTorque = Vector3.new(1e6,1e6,1e6)
+    gyro.P = 10000
+    gyro.Parent = root
 end
 
-local QueueButton
-local ReadyButton
+fly.MouseButton1Click:Connect(function()
+    if flying then stopFly() else startFly() end
+end)
 
-QueueButton = CreateDuelButton(
-    "AUTO QUEUE: OFF", 65, function()
-        AutoQueue = not AutoQueue
-        QueueButton.Text = "AUTO QUEUE: " ..
-            (AutoQueue and "ON" or "OFF")
+local function setVertical(value)
+    vertical = value
+end
+
+up.MouseButton1Down:Connect(function() setVertical(1) end)
+up.MouseButton1Up:Connect(function() setVertical(0) end)
+down.MouseButton1Down:Connect(function() setVertical(-1) end)
+down.MouseButton1Up:Connect(function() setVertical(0) end)
+
+box.FocusLost:Connect(function()
+    local n = tonumber(box.Text)
+    if n then
+        speed = math.clamp(n,1,300)
+        box.Text = tostring(speed)
+    else
+        box.Text = tostring(speed)
     end
-)
+end)
 
-ReadyButton = CreateDuelButton(
-    "AUTO READY: OFF", 115, function()
-        AutoReady = not AutoReady
-        ReadyButton.Text = "AUTO READY: " ..
-            (AutoReady and "ON" or "OFF")
+RunService.RenderStepped:Connect(function()
+    if not flying or not velocity or not gyro then return end
+
+    local camera = workspace.CurrentCamera
+    local direction = Vector3.zero
+
+    if UIS:IsKeyDown(Enum.KeyCode.W) then
+        direction += camera.CFrame.LookVector
     end
-)
+    if UIS:IsKeyDown(Enum.KeyCode.S) then
+        direction -= camera.CFrame.LookVector
+    end
+    if UIS:IsKeyDown(Enum.KeyCode.A) then
+        direction -= camera.CFrame.RightVector
+    end
+    if UIS:IsKeyDown(Enum.KeyCode.D) then
+        direction += camera.CFrame.RightVector
+    end
 
-print("SMT 606 AUTO DUELS V2 Loaded") -- صورة البرق الأحمر
-local Lightning = Instance.new("ImageLabel")
-Lightning.Name = "RedLightning"
-Lightning.Parent = Main
-Lightning.BackgroundTransparency = 1
-Lightning.Size = UDim2.new(0, 85, 0, 85)
-Lightning.Position = UDim2.new(0.5, -42, 0, 45)
-Lightning.Image = "rbxassetid://PUT_IMAGE_ID_HERE"
-Lightning.ScaleType = Enum.ScaleType.Fit 
+    local horizontal = Vector3.new(direction.X,0,direction.Z)
+    if horizontal.Magnitude > 0 then
+        horizontal = horizontal.Unit * speed
+    end
 
+    velocity.Velocity = horizontal + Vector3.new(0,vertical*speed,0)
+    gyro.CFrame = camera.CFrame
+end)
 
-
-local Lightning = Instance.new("ImageLabel")
-Lightning.Name = "RedLightning"
-Lightning.Parent = Main
-Lightning.BackgroundTransparency = 1
-Lightning.Size = UDim2.fromOffset(42, 42)
-Lightning.Position = UDim2.new(1, -48, 0, 4)
-Lightning.Image = "rbxassetid://105190996893676"
-Lightning.ScaleType = Enum.ScaleType.Fit
-Lightning.ZIndex = 3
+player.CharacterAdded:Connect(function()
+    stopFly()
+end)
