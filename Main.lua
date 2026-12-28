@@ -1,55 +1,95 @@
 
 --[[
-    SMT 606 V4
-    Steal a Brainrot - UI Edition
+    SMT 606 V7
+    UI EDITION
     Created by Dotbhai
 ]]
 
 local Players = game:GetService("Players")
-local TweenService = game:GetService("TweenService")
+local UIS = game:GetService("UserInputService")
 
 local Player = Players.LocalPlayer
 
-local ScreenGui = Instance.new("ScreenGui")
-ScreenGui.Name = "SMT606"
-ScreenGui.ResetOnSpawn = false
-ScreenGui.Parent = Player:WaitForChild("PlayerGui")
+local Gui = Instance.new("ScreenGui")
+Gui.Name = "SMT606_V7"
+Gui.ResetOnSpawn = false
+Gui.Parent = Player:WaitForChild("PlayerGui")
 
 local Main = Instance.new("Frame")
-Main.Name = "Main"
-Main.Size = UDim2.fromOffset(300, 320)
-Main.Position = UDim2.new(0.5, -150, 0.5, -160)
+Main.Size = UDim2.fromOffset(310, 360)
+Main.Position = UDim2.new(0.5, -155, 0.5, -180)
 Main.BackgroundColor3 = Color3.fromRGB(18, 8, 8)
 Main.BorderSizePixel = 0
-Main.Parent = ScreenGui
+Main.Active = true
+Main.Parent = Gui
 
-Instance.new("UICorner", Main).CornerRadius =
-    UDim.new(0, 12)
+Instance.new("UICorner", Main).CornerRadius = UDim.new(0, 12)
 
-local Border = Instance.new("UIStroke")
+local Border = Instance.new("UIStroke", Main)
 Border.Color = Color3.fromRGB(255, 0, 0)
 Border.Thickness = 2
-Border.Parent = Main
 
+-- TITLE
 local Title = Instance.new("TextLabel")
-Title.Size = UDim2.new(1, 0, 0, 55)
+Title.Size = UDim2.new(1, 0, 0, 50)
 Title.BackgroundColor3 = Color3.fromRGB(130, 0, 0)
-Title.Text = "⚡ SMT 606 V4 ⚡"
+Title.Text = "⚡ SMT 606 V7 ⚡"
 Title.TextColor3 = Color3.new(1, 1, 1)
 Title.Font = Enum.Font.GothamBold
-Title.TextSize = 22
+Title.TextSize = 21
 Title.Parent = Main
 
-Instance.new("UICorner", Title).CornerRadius =
-    UDim.new(0, 12)
+Instance.new("UICorner", Title)
 
-local function CreateButton(text, position, callback)
+-- DRAG
+local dragging = false
+local locked = false
+local dragStart
+local startPos
+
+Title.InputBegan:Connect(function(input)
+    if locked then return end
+
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+    or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = Main.Position
+    end
+end)
+
+UIS.InputChanged:Connect(function(input)
+    if dragging and not locked then
+        if input.UserInputType == Enum.UserInputType.MouseMovement
+        or input.UserInputType == Enum.UserInputType.Touch then
+
+            local delta = input.Position - dragStart
+
+            Main.Position = UDim2.new(
+                startPos.X.Scale,
+                startPos.X.Offset + delta.X,
+                startPos.Y.Scale,
+                startPos.Y.Offset + delta.Y
+            )
+        end
+    end
+end)
+
+UIS.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+    or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = false
+    end
+end)
+
+-- BUTTON CREATOR
+local function CreateButton(name, y, callback)
     local Button = Instance.new("TextButton")
-    Button.Size = UDim2.new(0.86, 0, 0, 45)
-    Button.Position = UDim2.new(0.07, 0, 0, position)
-    Button.BackgroundColor3 = Color3.fromRGB(100, 0, 0)
+    Button.Size = UDim2.new(0.86, 0, 0, 42)
+    Button.Position = UDim2.new(0.07, 0, 0, y)
+    Button.BackgroundColor3 = Color3.fromRGB(105, 0, 0)
     Button.TextColor3 = Color3.new(1, 1, 1)
-    Button.Text = text
+    Button.Text = name
     Button.Font = Enum.Font.GothamBold
     Button.TextSize = 15
     Button.Parent = Main
@@ -62,39 +102,51 @@ local function CreateButton(text, position, callback)
     return Button
 end
 
-local AutoCollect = false
-local AutoRebirth = false
+-- FEATURES
+local states = {
+    Grab = false,
+    Duel = false,
+    Collect = false,
+    Rebirth = false
+}
 
-CreateButton("AUTO COLLECT: OFF", 80, function()
-    AutoCollect = not AutoCollect
-    print("Auto Collect:", AutoCollect)
+local function Toggle(name, key)
+    states[key] = not states[key]
+    name.Text = key:upper() .. ": " ..
+        (states[key] and "ON" or "OFF")
+end
+
+local GrabButton
+local DuelButton
+local CollectButton
+local RebirthButton
+
+GrabButton = CreateButton("AUTO GRAB: OFF", 65, function()
+    Toggle(GrabButton, "Grab")
 end)
 
-CreateButton("AUTO REBIRTH: OFF", 140, function()
-    AutoRebirth = not AutoRebirth
-    print("Auto Rebirth:", AutoRebirth)
+DuelButton = CreateButton("AUTO DUEL: OFF", 115, function()
+    Toggle(DuelButton, "Duel")
 end)
 
-CreateButton("HIDE MENU", 200, function()
-    Main.Visible = false
+CollectButton = CreateButton("AUTO COLLECT: OFF", 165, function()
+    Toggle(CollectButton, "Collect")
 end)
 
-CreateButton("CLOSE", 260, function()
-    ScreenGui:Destroy()
+RebirthButton = CreateButton("AUTO REBIRTH: OFF", 215, function()
+    Toggle(RebirthButton, "Rebirth")
 end)
 
-local Open = Instance.new("TextButton")
-Open.Size = UDim2.fromOffset(100, 40)
-Open.Position = UDim2.new(0, 15, 0.5, 0)
-Open.BackgroundColor3 = Color3.fromRGB(150, 0, 0)
-Open.Text = "SMT 606"
-Open.TextColor3 = Color3.new(1, 1, 1)
-Open.Font = Enum.Font.GothamBold
-Open.Parent = ScreenGui
-
-Open.MouseButton1Click:Connect(function()
-    Main.Visible = true
+local LockButton = CreateButton("🔓 LOCK: OFF", 265, function()
+    locked = not locked
+    LockButton.Text = locked and
+        "🔒 LOCK: ON" or "🔓 LOCK: OFF"
 end)
 
-print("SMT 606 V4 Loaded!")
+CreateButton("CLOSE MENU", 315, function()
+    Gui:Destroy()
+end)
+
+print("SMT 606 V7 Loaded Successfully!")
+
 
