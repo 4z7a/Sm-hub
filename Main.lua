@@ -191,7 +191,15 @@ ReadyButton = CreateDuelButton(
     end
 )
 
-print("SMT 606 AUTO DUELS V2 Loaded")
+print("SMT 606 AUTO DUELS V2 Loaded") -- صورة البرق الأحمر
+local Lightning = Instance.new("ImageLabel")
+Lightning.Name = "RedLightning"
+Lightning.Parent = Main
+Lightning.BackgroundTransparency = 1
+Lightning.Size = UDim2.new(0, 85, 0, 85)
+Lightning.Position = UDim2.new(0.5, -42, 0, 45)
+Lightning.Image = "rbxassetid://PUT_IMAGE_ID_HERE"
+Lightning.ScaleType = Enum.ScaleType.Fit
 
 
 
